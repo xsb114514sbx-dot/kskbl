@@ -60,6 +60,7 @@ html,body,#wrap,#wrap *{touch-action:none}#wrap #cfg,#wrap #cfg *,#wrap #shop,#w
 #online{right:20px;bottom:100px;padding:12px 22px;border-radius:12px}
 #lobby{position:absolute;inset:80px 24px auto;z-index:4;background:#141a22f5;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center}#lobby[hidden]{display:none}
 #wrap #lobby,#wrap #lobby *{touch-action:manipulation}#lobby button{position:static;padding:10px 20px;border-radius:10px}#code{font-size:1.2rem;text-align:center;padding:8px;width:80%;user-select:text;-webkit-user-select:text}
+#duel{right:20px;bottom:156px;padding:12px 22px;border-radius:12px}
 </style>
 </head>
 <body>
@@ -79,9 +80,9 @@ html,body,#wrap,#wrap *{touch-action:none}#wrap #cfg,#wrap #cfg *,#wrap #shop,#w
 <h1 id="title">battle2</h1><button id="set">设置</button>
 <p id="msg">手机：左侧摇杆移动，拖动画面瞄准。<br>电脑：WASD 移动，鼠标按住瞄准开火（J 也可开火），<br>空格跳，C 蹲下，Q 或 1/2/3 切枪，F 检视。</p>
 <button id="online">联机对战</button><div id="lobby" hidden><b>1 对 1 房间对战</b><button id="mk">创建房间</button><input id="code" inputmode="numeric" maxlength="6" placeholder="输入6位房间码"><button id="jn">加入房间</button><p id="nmsg"></p><button id="lx">返回</button></div>
-<button id="go">开始游戏</button>
+<button id="duel">单挑地图</button><button id="go">开始游戏</button>
 </div>
-<div id="cfg" hidden><label>瞄准灵敏度 <input type="range" id="sens" min=".3" max="3" step=".1"></label><label>陀螺仪灵敏度 <input type="range" id="gsens" min=".3" max="3" step=".1"></label><button id="gyro"></button><button id="aa"></button><p id="gmsg"></p><p>点一个键位，再按新按键</p><div id="binds"></div><p><button id="layout">拖动按钮调位置，点中后调大小</button><button id="reset">恢复默认</button><button id="back">返回</button></p></div>
+<div id="cfg" hidden><label>瞄准灵敏度 <input type="range" id="sens" min=".3" max="3" step=".1"></label><label>陀螺仪灵敏度 <input type="range" id="gsens" min=".3" max="3" step=".1"></label><label>开镜灵敏度 <input type="range" id="zs" min=".3" max="3" step=".1"></label><button id="gyro"></button><button id="aa"></button><p id="gmsg"></p><p>点一个键位，再按新按键</p><div id="binds"></div><p><button id="layout">拖动按钮调位置，点中后调大小</button><button id="reset">恢复默认</button><button id="back">返回</button></p></div>
 <button id="done" hidden>完成</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -89,7 +90,7 @@ html,body,#wrap,#wrap *{touch-action:none}#wrap #cfg,#wrap #cfg *,#wrap #shop,#w
 <script>
 for(const ev of['dblclick','gesturestart'])document.addEventListener&&document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 const $=id=>document.getElementById(id),wrap=$('wrap'),menu=$('menu');
-const MAP=['#########','#........','#..c.....','#.....##.','#hhs..#..','#h....#h.','#h...c#.c','#..c..#..','#........','##..###..','#.....#..','#..c..#..','#.....##.','#........','#..c.....','#........','#########'].map(r=>r+[...r.slice(0,8)].reverse().join(''));
+let MAP=['#########','#........','#..c.....','#.....##.','#hhs..#..','#h....#h.','#h...c#.c','#..c..#..','#........','##..###..','#.....#..','#..c..#..','#.....##.','#........','#..c.....','#........','#########'].map(r=>r+[...r.slice(0,8)].reverse().join(''));
 const C=4,HT={'.':0,s:.6,h:1.2,c:2.6},ht=(x,z)=>HT[(MAP[Math.floor(z/C)]||'')[Math.floor(x/C)]]??99;
 const floorAt=(x,z,r=.6)=>Math.max(ht(x+r,z+r),ht(x+r,z-r),ht(x-r,z+r),ht(x-r,z-r));
 function move(p,dx,dz,feet){if(floorAt(p.x+dx,p.z)-feet<=.65)p.x+=dx;if(floorAt(p.x,p.z+dz)-feet<=.65)p.z+=dz}
@@ -119,15 +120,19 @@ MAP.forEach((row,z)=>[...row].forEach((t,x)=>{if(t==='#')box(C+.3,.3,C+.3,trim,x
 const hm=lam(0x8f8a7e),sm=lam(0xb0a999);
 MAP.forEach((row,z)=>[...row].forEach((t,x)=>{const y={'#':5,c:2.6,h:1.2,s:.6}[t];if(y)walls.push(box(C,y,C,{'#':wm,c:cm,h:hm,s:sm}[t],x*C+2,y/2,z*C+2))}));
 for(const[n,[x,z]]of Object.entries(SITES)){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#d62828';g.lineWidth=10;g.strokeRect(5,5,118,118);g.font='bold 90px sans-serif';g.textAlign='center';g.fillText(n,64,96);const m=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m)}
-{scene.updateMatrixWorld(true);const by=new Map(),old=[];scene.traverse(o=>{if(!o.isMesh)return;old.push(o);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)});
-old.forEach(o=>o.parent.remove(o));for(const[m,list]of by){const out=new THREE.BufferGeometry();for(const[n,s]of[['position',3],['normal',3],['uv',2]]){const a=new Float32Array(list.reduce((t,g)=>t+g.attributes[n].array.length,0));let i=0;for(const g of list){a.set(g.attributes[n].array,i);i+=g.attributes[n].array.length}out.setAttribute(n,new THREE.BufferAttribute(a,s))}scene.add(new THREE.Mesh(out,m))}}
+const deco=[];{scene.updateMatrixWorld(true);const by=new Map(),old=[];scene.traverse(o=>{if(!o.isMesh)return;old.push(o);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);(by.get(o.material)||by.set(o.material,[]).get(o.material)).push(g)});
+old.forEach(o=>o.parent.remove(o));for(const[m,list]of by){const out=new THREE.BufferGeometry();for(const[n,s]of[['position',3],['normal',3],['uv',2]]){const a=new Float32Array(list.reduce((t,g)=>t+g.attributes[n].array.length,0));let i=0;for(const g of list){a.set(g.attributes[n].array,i);i+=g.attributes[n].array.length}out.setAttribute(n,new THREE.BufferAttribute(a,s))}const mm2=new THREE.Mesh(out,m);scene.add(mm2);deco.push(mm2)}}
+const DESERT=MAP,ARENA=['#########','#########','#########','####.....','####.....','####..c..','####.....','####.c...','####....c','####.c...','####.....','####..c..','####.....','####.....','#########','#########','#########'].map(r=>r+[...r.slice(0,8)].reverse().join('')),desertW=[...walls],arenaW=[],arenaM=[];
+function setMap(a){MAP=a?ARENA:DESERT;if(a&&!arenaW.length){const grp=new THREE.Group(),sand=lam(0x8d93a0),wall=lam(0x4b5566),crate=lam(0xd9822b);arenaM.push(box(68,.2,68,sand,34,-.1,34));
+ARENA.forEach((row,z)=>[...row].forEach((t,x)=>{const y=t==='#'?5:t==='c'?2.6:0;if(!y)return;const o=box(C-.04,y,C-.04,t==='c'?crate:wall,x*C+2,y/2,z*C+2,grp);o.updateMatrixWorld(true);arenaW.push(o);const m=o.clone();scene.add(m);arenaM.push(m)}))}
+deco.forEach(m=>m.visible=!a);arenaM.forEach(m=>m.visible=a);walls.length=0;walls.push(...(a?arenaW:desertW))}
 const gs=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(72,1,.05,10),gun=new THREE.Group();let kick=0;
 {const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(-1,2,1);gs.add(dl)}gs.add(gun,new THREE.HemisphereLight(0xffffff,0x665544,1.1));
 const wood=lam(0x9a5526),steel=lam(0x2c2e33),part=(w,h,d,m,y,z,rx=0)=>{box(w,h,d,m,0,y,z,gun).rotation.x=rx};
 part(.08,.11,.42,steel,0,0);part(.075,.09,.2,wood,-.005,-.31);part(.03,.03,.34,steel,.01,-.56);part(.025,.03,.26,steel,.055,-.34);part(.015,.08,.02,steel,.06,-.68);
 part(.06,.13,.09,steel,-.11,-.08,.2);part(.06,.12,.09,steel,-.21,-.12,.55);part(.05,.13,.06,wood,-.11,.14,-.35);part(.07,.11,.28,wood,-.04,.33,.15);
 const glove=lam(0x35402c),sleeve=lam(0x6b5a3a),silver=lam(0xd8e2ee),blue=lam(0x3567d6);
-function hand(p,y,z,side){const h=new THREE.Group();h.position.set(0,y,z);h.userData.hand=true;p.add(h);box(.09,.1,.09,glove,side*.025,0,0,h);for(let i=0;i<4;i++)box(.1,.022,.03,glove,-side*.012,.035-i*.025,-.05,h);box(.035,.035,.09,glove,-side*.045,.045,0,h);const a=box(.11,.11,.5,sleeve,side*.12,-.14,.26,h);a.rotation.set(.45,side*.4,0)}
+function hand(p,y,z,side){const h=new THREE.Group();h.position.set(0,y,z);h.userData.hand=true;p.add(h);box(.09,.1,.09,glove,side*.025,0,0,h);for(let i=0;i<4;i++)box(.1,.022,.03,glove,-side*.012,.035-i*.025,-.05,h);box(.035,.035,.09,glove,-side*.045,.045,0,h);const a=box(.065,.065,.42,sleeve,side*.09,side<0?-.16:-.11,side<0?.15:.2,h);a.rotation.set(side<0?.75:.45,side*.4,0)}
 hand(gun,-.11,.18,1);hand(gun,-.08,-.3,-1);
 const glock=new THREE.Group(),kn=new THREE.Group(),spin=new THREE.Group(),h1=new THREE.Group(),h2=new THREE.Group();gs.add(glock,kn);
 box(.075,.07,.3,steel,0,0,0,glock);box(.07,.04,.25,lam(0x17181b),0,-.055,.01,glock);box(.065,.17,.085,lam(0x17181b),0,-.14,.09,glock).rotation.x=.25;box(.012,.02,.02,steel,0,.045,-.13,glock);hand(glock,-.15,.11,1);
@@ -138,7 +143,8 @@ const blk2=lam(0x16171b);[h1,h2].forEach((h,i)=>{const s=i?1:-1,z=s*.012;for(con
 {const fist=new THREE.Group();fist.userData.hand=true;kn.add(fist);const skin=lam(0xb98563),up=new V(0,1,0);
 const part=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);fist.add(o);return o};
 const limb=(a,b,r1,r2,m)=>{const d=b.clone().sub(a),o=part(new THREE.CylinderGeometry(r2,r1,d.length(),12),m,0,0,0);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(up,d.normalize());return o};
-for(let i=0;i<4;i++){const f=part(new THREE.TorusGeometry(.029,.0125,8,14,Math.PI*1.45),i<4?glove:skin,0,.032-i*.025,0);f.rotation.set(Math.PI/2,0,Math.PI*.9)}
+for(let i=0;i<4;i++){const y=.036-i*.028,k=[new V(.042,y-.004,.004),new V(.022,y,.04),new V(-.026,y+.004,.038),new V(-.042,y+.004,.002)];
+for(let j=0;j<3;j++){const m=j?skin:glove;limb(k[j],k[j+1],.0125,.0115,m);part(new THREE.SphereGeometry(.0125,10,8),m,k[j+1].x,k[j+1].y,k[j+1].z)}}
 const palm=part(new THREE.SphereGeometry(.043,14,10),glove,.022,-.008,.012);palm.scale.set(.85,1.25,.9);
 limb(new V(.03,.01,.025),new V(-.012,.062,.022),.017,.012,glove);limb(new V(-.012,.062,.022),new V(-.022,.08,.002),.012,.01,skin);
 const inv=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.35,-.5,.75)).invert(),dir=new V(.5,-.62,.6).normalize().applyQuaternion(inv),w0=new V(.03,-.025,.018),w1=w0.clone().addScaledVector(dir,.09),w2=w0.clone().addScaledVector(dir,.6);
@@ -166,7 +172,7 @@ const ring=new THREE.Mesh(new THREE.TorusGeometry(.022,.006,6,14),blk);ring.posi
 const m24=new THREE.Group(),olive=lam(0x55603c);gs.add(m24);m24.visible=false;guns.push(m24);
 const S=(w,h,d,y,z,m,rx=0,x=0)=>{const o=box(w,h,d,m,x,y,z,m24);o.rotation.x=rx;return o},tan=lam(0x6a6a48);
 S(.075,.075,.34,-.035,-.2,tan);S(.08,.1,.22,-.045,.05,tan);S(.055,.13,.08,-.12,.17,tan,.5);S(.065,.07,.2,-.04,.27,tan);S(.07,.15,.13,-.075,.41,tan);S(.06,.035,.14,.015,.37,tan);S(.075,.16,.025,-.075,.49,blk);
-S(.055,.055,.26,.02,-.01,steel);S(.032,.032,.5,.025,-.5,blk);{const c=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.34,14),blk);c.rotation.x=Math.PI/2;c.position.set(0,.025,-.9);m24.add(c)}
+S(.055,.055,.26,.02,-.01,steel);S(.032,.032,.5,-.012,-.5,blk);{const c=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.34,14),blk);c.rotation.x=Math.PI/2;c.position.set(0,-.012,-.9);m24.add(c)}
 S(.07,.014,.014,.01,.08,silver,0,.055);S(.028,.028,.028,.01,.08,blk,0,.095);
 S(.042,.042,.24,.105,-.02,blk);S(.07,.07,.07,.105,-.17,blk);S(.058,.058,.06,.105,.12,blk);S(.025,.028,.028,.14,-.02,blk);for(const z of[-.08,.05])S(.022,.05,.022,.065,z,steel);
 S(.012,.01,.1,-.095,.08,blk);for(const x of[-.025,.025])S(.012,.012,.22,-.085,-.3,steel,0,x);
@@ -194,10 +200,10 @@ const m4=gunOf(),m87=gunOf(),tec=gunOf(),wood2=lam(0x6a3d22),gray=lam(0x44484f);
 const pump=(()=>{const{b,c}=kit(m87);b(.07,.11,.3,0,0,gray);c(.022,.6,.028,-.44,steel);c(.02,.5,-.022,-.39);b(.012,.02,.012,.055,-.73,silver);b(.055,.07,.14,-.055,.2,wood2,.35);b(.06,.12,.24,-.09,.36,wood2,.12);b(.065,.13,.02,-.105,.48);hand(m87,-.11,.16,1);const pm=new THREE.Group();m87.add(pm);pm.userData.hand=false;const k=kit(pm);k.b(.07,.065,.17,-.028,-.36,wood2);for(let i=0;i<5;i++)k.b(.074,.069,.008,-.028,-.42+i*.03);hand(pm,-.07,-.36,-1);return pm})();
 {const{b,c}=kit(tec);b(.07,.085,.26,0,0,gray);c(.033,.17,.008,-.21);for(let i=0;i<4;i++)c(.035,.012,.008,-.16-i*.035,gray);c(.014,.07,.008,-.32,steel);b(.045,.2,.05,-.13,-.07,blk);b(.052,.13,.07,-.095,.09,blk,.25);b(.015,.03,.03,.055,.1);hand(tec,-.13,.11,1)}
 const m249=gunOf();{const{b,c}=kit(m249),olive2=lam(0x4d5436);b(.1,.13,.36,0,0,gray);b(.085,.03,.3,.082,-.02);b(.09,.08,.22,-.005,-.29,olive2);c(.022,.42,.025,-.6,steel);c(.034,.07,.025,-.82);b(.02,.07,.02,.07,-.72);b(.12,.16,.15,-.15,-.04,olive2);b(.125,.02,.155,-.065,-.04);for(const x of[-.04,.04]){const l=box(.014,.24,.014,blk,x,-.09,-.52,m249);l.rotation.z=x*5}b(.03,.03,.24,.015,.3);b(.07,.15,.06,-.02,.43,olive2);b(.045,.12,.06,-.12,.15,blk,-.3);hand(m249,-.12,.18,1);hand(m249,-.09,-.28,-1)}
-const awp=gunOf();{const{b,c}=kit(awp),green=lam(0x4f6b3a);b(.085,.11,.4,-.03,-.06,green);b(.075,.075,.22,-.035,-.36,green);b(.08,.05,.18,0,.22,green);b(.08,.045,.2,-.14,.27,green);b(.08,.19,.08,-.07,.38,green);b(.085,.2,.03,-.07,.43,blk);b(.055,.14,.07,-.13,.13,green,.35);b(.05,.09,.1,-.12,-.08,blk);b(.06,.06,.3,.035,-.02,gray);c(.024,.52,.03,-.62,steel);c(.038,.09,.03,-.92,blk);c(.036,.26,.13,-.04,blk);c(.055,.08,.13,-.2,blk);c(.048,.07,.13,.11,blk);for(const z of[-.11,.04])b(.025,.06,.025,.08,z,blk);const k=box(.08,.018,.018,silver,.07,.03,.09,awp);k.rotation.z=-.4;hand(awp,-.13,.17,1);hand(awp,-.1,-.3,-1)}
+const awp=gunOf();{const{b,c}=kit(awp),green=lam(0x4f6b3a);b(.085,.11,.4,-.03,-.06,green);b(.075,.075,.22,-.035,-.36,green);b(.08,.05,.18,0,.22,green);b(.08,.045,.2,-.14,.27,green);b(.08,.19,.08,-.07,.38,green);b(.085,.2,.03,-.07,.43,blk);b(.055,.14,.07,-.13,.13,green,.35);b(.05,.09,.1,-.12,-.08,blk);b(.06,.06,.3,.035,-.02,gray);c(.024,.52,-.01,-.62,steel);c(.038,.09,-.01,-.92,blk);c(.036,.26,.13,-.04,blk);c(.055,.08,.13,-.2,blk);c(.048,.07,.13,.11,blk);for(const z of[-.11,.04])b(.025,.06,.025,.08,z,blk);const k=box(.08,.018,.018,silver,.07,.03,.09,awp);k.rotation.z=-.4;hand(awp,-.13,.17,1);hand(awp,-.1,-.3,-1)}
 const biz=gunOf();{const{b,c}=kit(biz);b(.07,.09,.34,0,0,gray);b(.06,.03,.3,.055,-.02);c(.018,.22,.012,-.27,steel);c(.043,.33,-.062,-.18,blk);for(let i=0;i<6;i++)c(.046,.012,-.062,-.3+i*.05,gray);b(.015,.05,.015,.05,-.34);b(.015,.015,.24,.02,.28,steel);b(.015,.015,.24,-.05,.28,steel);b(.06,.11,.025,-.015,.4);b(.045,.12,.055,-.1,.12,blk,.3);hand(biz,-.13,.15,1);hand(biz,-.12,-.22,-1)}
 const mg=new THREE.Group(),mbox=box(.045,.15,.065,gray,0,0,0,mg),shell=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.08,10),lam(0xc0392b));shell.rotation.x=Math.PI/2;mg.add(shell);hand(mg,-.08,0,-1);gs.add(mg);mg.visible=false;
-const W=[[.11,30,150,[200,25,12.5],2,.007,.022],[.18,20,100,[78,20,10],1.7,.01,.035],[.55,0,0],[.073,30,150,[78,20,10],2.2,.004,.035],[1.4,10,40,[195,80,67],3,.035,.04],[.38,7,35,[200,55,40],1.8,.028,.025],[.1,30,150,[180,40,25],2.2,.006,.02],[.9,5,25,[34,24,16],2.6,.045,0],[.09,18,90,[78,20,10],2,.008,.03],[.085,100,100,[75,45,20],4,.009,.01],[1.6,5,30,[500,250,175],3.4,.055,.04],[.08,64,192,[60,35,20],2.5,.005,.022]].map(([cool,mag,spare,dmg,rt,rc,bl])=>({cool,mag,spare,dmg,rt,rc,bl}));
+const W=[[.11,30,150,[200,25,12.5],2,.005,.036],[.18,20,100,[78,20,10],1.7,.01,.035],[.55,0,0],[.073,30,150,[78,20,10],2.2,.004,.035],[1.4,10,40,[195,80,67],3,.035,.04],[.38,7,35,[200,55,40],1.8,.028,.025],[.1,30,150,[180,40,25],2.2,.006,.02],[.9,5,25,[34,24,16],2.6,.045,0],[.09,18,90,[78,20,10],2,.008,.03],[.085,100,100,[75,45,20],4,.009,.01],[1.6,5,30,[500,250,175],3.4,.055,.04],[.08,64,192,[60,35,20],2.5,.005,.022]].map(([cool,mag,spare,dmg,rt,rc,bl])=>({cool,mag,spare,dmg,rt,rc,bl}));
 const NM=['AK-47','格洛克','蝴蝶刀','MP5','M24','沙漠之鹰','M4A1','M87','TEC-9','M249','AWP','野牛'],SEMI=[1,4,5,7,10];
 let ammo=W.map(w=>({m:w.mag,r:w.spare})),rel=0,relStep=0;
 function reload(){const a=ammo[cur];if(!on||cur===2||rel>0||!a.r||a.m>=W[cur].mag)return;rel=W[cur].rt;relStep=0;zoom=false}
@@ -206,12 +212,12 @@ const ray=new THREE.Raycaster(),beam=new THREE.Line(new THREE.BufferGeometry(),n
 beam.frustumCulled=false;scene.add(beam);let beamT=0;
 function line(a,b){beam.geometry.setFromPoints([a,b]);beamT=.07}
 let phase='buy',timer=20,money=800,won=0,lost=0,plantT=0,planting=false,bomb=null,defuse=0,air=false;
-const own=[false,true,true,false,false,false,false,false,false,false,false,false];let uiT=0,frames=0,fpsT=0,fpsAt=0,net=null,host=false,sentDead=false,netT=0,bobT=0,bobA=0,streak=0,mf=0,ms=0,dmgT=0,recoil=0,zoom=false,atk=true,botT=0,settle=0,flashT=0,hitT=0;let armor=0,bought={},sel=null,eco=[];
-const ITEMS=[['g0','AK 步枪',2700],['g3','MP5',1600],['g4','M24',2400],['g10','AWP',4750],['g11','野牛',1400],['g5','沙漠之鹰',700],['g6','M4A1',2900],['g7','M87',1850],['g8','TEC-9',500],['g9','M249',3200],['a50','护甲 50',400],['a100','护甲 100',1000]];
+const own=[false,true,true,false,false,false,false,false,false,false,false,false];let duel=false,wantDuel=false,uiT=0,frames=0,fpsT=0,fpsAt=0,net=null,host=false,sentDead=false,netT=0,bobT=0,bobA=0,streak=0,mf=0,ms=0,dmgT=0,recoil=0,zoom=false,atk=true,botT=0,settle=0,flashT=0,hitT=0;let armor=0,bought={},sel=null,eco=[];
+const ITEMS=[['g0','AK 步枪',2700],['g3','MP5',1600],['g4','M24',2400],['g10','AWP',4700],['g11','野牛',2400],['g5','沙漠之鹰',700],['g6','M4A1',2900],['g7','M87',1850],['g8','TEC-9',500],['g9','M249',3200],['a50','护甲 50',400],['a100','护甲 100',1000]];
 const c4=box(.5,.25,.35,lam(0x222222),0,-9,0);box(.12,.06,.1,new THREE.MeshBasicMaterial({color:0xff2222}),0,.15,0,c4);
 let sayT;function say(t){$('banner').textContent=t;clearTimeout(sayT);if(t)sayT=setTimeout(()=>$('banner').textContent='',2000)}
-function hud(){const t=Math.max(0,Math.ceil(timer));$('score').textContent='$'+money;$('wave').textContent=(phase==='buy'?'购买 ':bomb?'C4 ':'')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'　'+won+':'+lost;$('hp').textContent='生命 '+hp;
-const open_=phase==='buy';$('shopbtn').hidden=!open_;if(!open_)$('shop').hidden=true;$('cash').textContent='余额 $'+money+'　';if(armor)$('hp').textContent+='　甲 '+Math.ceil(armor);
+function hud(){const t=Math.max(0,Math.ceil(timer));$('score').textContent=MAP===ARENA?'$∞':'$'+money;$('wave').textContent=(phase==='buy'?'购买 ':bomb?'C4 ':'')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'　'+won+':'+lost;$('hp').textContent='生命 '+hp;
+if(MAP===ARENA)money=99999;const open_=phase==='buy';$('shopbtn').hidden=!open_;if(!open_)$('shop').hidden=true;$('cash').textContent=MAP===ARENA?'余额 无限　':'余额 $'+money+'　';if(armor)$('hp').textContent+='　甲 '+Math.ceil(armor);
 for(const c of cards){const[id,,price]=c.it,n=+id.slice(1),has=id[0]==='g'?own[n]:armor===n;c.b.disabled=has||money<price;c.b.className=sel===id?'sel':'';c.t.textContent=has?'已拥有':sel===id?'再点购买':price?'$'+price:'';c.r.hidden=!bought[id]}}
 const ir=(()=>{try{const r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(192,88,false);return r}catch(e){return null}})();
 function icon(n){try{const s=new THREE.Scene(),m=guns[n].clone();m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);const drop=[];m.traverse(o=>{if(o.userData.hand)drop.push(o)});drop.forEach(o=>o.parent.remove(o));s.add(m,new THREE.HemisphereLight(0xffffff,0x556070,1.5));
@@ -250,17 +256,18 @@ for(const x of [-.47,.47]){P(.2,.5,.22,cloth,x,1.38,.02,12.5);P(.16,.16,.5,cloth
 const legs=[-.2,.2].map(x=>{const o=P(.28,.7,.3,cloth,x,.45,0,12.5);P(.3,.18,.42,dark,0,-.36,.06,12.5,o);P(.3,.16,.08,dark,0,0,.17,12.5,o);return o});
 const s=atk?post:[lane[i],15];g.position.set(s[0]*C+2,ht(s[0]*C+2,s[1]*C+2),s[1]*C+2);g.rotation.y=atk?0:Math.PI;scene.add(g);
 bots.push({g,legs,hp:100,i,gun:eco[i].gun,armor:eco[i].armor,goal,shot:.6,wait:atk?0:Math.random()*3,front,push:atk&&Math.random()<.35?5+Math.random()*15:0,D:route(...goal)})});
-ammo=W.map(w=>({m:w.mag,r:w.spare}));sentDead=false;if(net){bots.slice(1).forEach(b=>scene.remove(b.g));bots=[bots[0]];const o=bots[0];o.net=true;o.hp=1e9;o.armor=0;o.php=100;const me=host?62:10,op=host?10:62;cam.position.set(34,1.7,me);cam.rotation.set(0,host?0:Math.PI,0);o.g.position.set(34,0,op);o.to=o.g.position.clone();say('联机对战：击败对手')}
+ammo=W.map(w=>({m:w.mag,r:w.spare}));sentDead=false;if(net){bots.slice(1).forEach(b=>scene.remove(b.g));bots=[bots[0]];const o=bots[0];o.net=true;o.hp=1e9;o.armor=0;o.php=100;const me=host?50:18,op=host?18:50;cam.position.set(34,1.7,me);cam.rotation.set(0,host?0:Math.PI,0);o.g.position.set(34,0,op);o.to=o.g.position.clone();say('联机对战：击败对手')}
+if(duel){bots.slice(1).forEach(b=>scene.remove(b.g));bots=[bots[0]];const o=bots[0];cam.position.set(34,1.7,50);cam.rotation.set(0,0,0);o.g.position.set(34,0,18);o.g.rotation.y=0;o.push=0;o.wait=0;o.think=1;o.goal=[8,12];o.D=route(8,12);say('单挑：击败对手')}
 equip([10,9,6,0,4,7,11,3,5,8,1].find(i=>own[i]));hud()}
 function end(win,why){phase='over';timer=4;planting=false;const pay=win?3000:1900;money=Math.min(16000,money+pay);win?won++:lost++;
 eco.forEach((e,i)=>{const b=bots.find(b=>b.i===i);e.gun=b?b.gun:1;e.armor=b?b.armor:0;e.money=Math.min(16000,e.money+(win?1900:3000))});
 if(hp<=0){armor=0;own.fill(false);own[1]=own[2]=true}say((win?'回合胜利 ':'回合失败 ')+why+'　+$'+pay)}
 function nextRound(){if(won>=13||lost>=13||won+lost>=24){on=firing=false;$('msg').textContent=(won>lost?'比赛胜利':won<lost?'比赛失败':'平局')+'　比分 '+won+' : '+lost;$('go').textContent='再来一场';menu.hidden=false;return}
-if(!net&&won+lost===12&&atk){atk=false;resetEco()}newRound()}
+if(!net&&!duel&&won+lost===12&&atk){atk=false;resetEco()}newRound()}
 function plantSite(){return Object.keys(SITES).find(k=>Math.abs(cam.position.x-SITES[k][0])<4&&Math.abs(cam.position.z-SITES[k][1])<4)}
 const mm=$('map').getContext('2d');
 function radar(){mm.setTransform(1,0,0,1,0,0);mm.clearRect(0,0,170,170);mm.fillStyle='#000a';mm.fillRect(0,0,170,170);mm.setTransform(.7,0,0,.7,25.5,25.5);MAP.forEach((r,z)=>[...r].forEach((t,x)=>{mm.fillStyle={'#':'#222c',c:'#8b5a2b',h:'#999',s:'#bbb'}[t]||'#e8d3a0cc';mm.fillRect(x*10,z*10,10,10)}));
-mm.font='bold 18px sans-serif';mm.fillStyle='#c00';for(const k in SITES)mm.fillText(k,SITES[k][0]*2.5-6,SITES[k][1]*2.5+6);
+mm.font='bold 18px sans-serif';mm.fillStyle='#c00';if(MAP===DESERT)for(const k in SITES)mm.fillText(k,SITES[k][0]*2.5-6,SITES[k][1]*2.5+6);
 const dot=(p,c,r=4)=>{mm.fillStyle=c;mm.beginPath();mm.arc(p.x*2.5,p.z*2.5,r,0,7);mm.fill()};
 bots.forEach(b=>{if(b.seen)dot(b.g.position,'#e22')});if(bomb)dot(bomb,'#f0f',5);dot(cam.position,'#06f',5);
 const a=cam.rotation.y,x=cam.position.x*2.5,z=cam.position.z*2.5;mm.strokeStyle='#06f';mm.lineWidth=3;mm.beginPath();mm.moveTo(x,z);mm.lineTo(x-Math.sin(a)*14,z-Math.cos(a)*14);mm.stroke()}
@@ -280,7 +287,7 @@ if(cur!==2){bloom=Math.min(.12,bloom+w.bl*1.25);cam.rotation.x=Math.min(.7,cam.r
 for(const[b,s]of sum){hitT=.12;beep(s.head?2000:900,700,.05,'square',.12);$('dmg').textContent=s.head?'':Math.round(s.dmg)+(s.soak?'（护甲挡 '+Math.round(s.soak)+'）':'');dmgT=.8;
 if(b.net){send({t:'hit',d:s.dmg,h:s.head});continue}
 if(b.hp>0)continue;scene.remove(b.g);bots.splice(bots.indexOf(b),1);money+=200;chime(++streak);const km=$('kill');km.classList.remove('pop');km.getBoundingClientRect();km.classList.add('pop');hud()}}
-const look=(dx,dy)=>{if(zoom&&(cur===4||cur===10)){dx*=.35;dy*=.35}cam.rotation.y-=dx;cam.rotation.x=Math.max(-.7,Math.min(.7,cam.rotation.x-dy))};
+const look=(dx,dy)=>{if(zoom&&(cur===4||cur===10)){dx*=.35*(O.zs||1);dy*=.35*(O.zs||1)}cam.rotation.y-=dx;cam.rotation.x=Math.max(-.7,Math.min(.7,cam.rotation.x-dy))};
 const cv=R.domElement,stick=$('stick'),knob=$('knob');
 let drag=null,pad={x:0,y:0,id:null};
 cv.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button===0){firing=true;fire()}drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
@@ -296,7 +303,7 @@ $('jump').onpointerdown=jump;$('rl').onpointerdown=reload;$('rl').innerHTML=`<sv
 const scopeIt=()=>{if((cur===4||cur===10)&&on){zoom=!zoom;beep(1000,700,.05,'triangle',.1)}};$('zoom').onpointerdown=scopeIt;wrap.oncontextmenu=e=>{e.preventDefault();scopeIt()};$('duck').onpointerdown=duck;$('swap').onpointerdown=()=>{if(on)equip(nextW())};$('look').onpointerdown=inspect;
 $('fire').onpointerup=$('fire').onpointercancel=()=>firing=false;
 let bloom=0,moving=false,waiting=null,editing=null,resume=false,held=null;
-const spread=()=>cur===2?0:cur===7?.085:moving||air?.2:(((cur===4||cur===10)?(zoom?0:.12):cur===5?0:.01)+bloom)*(crouch?.6:1);
+const spread=()=>cur===2?0:cur===7?.085:moving||air?.2:(((cur===4||cur===10)?(zoom?0:.12):0)+bloom)*(crouch?.6:1);
 const DEF={rl:'KeyR',jump:'Space',f:'KeyW',b:'KeyS',l:'KeyA',r:'KeyD',fire:'KeyJ',duck:'KeyC',swap:'KeyQ',look:'KeyF',ak:'Digit1',glock:'Digit2',knife:'Digit3',mp5:'Digit4',plant:'KeyE'},NAMES={rl:'换弹',jump:'跳跃',f:'前进',b:'后退',l:'左移',r:'右移',fire:'开火',duck:'蹲下',swap:'切枪',look:'检视',ak:'步枪',glock:'手枪',knife:'蝴蝶刀',mp5:'MP5',plant:'安装C4'},MOVE=['rl','zoom','map','stick','fire','jump','duck','swap','look'];
 let B={...DEF},pos={},O={sens:1,gs:1,gyro:false,aa:true,size:{}},eye=1.7,jy=0,vy=0,prev=null,picked=null,got=false;
 try{const d=JSON.parse(localStorage.getItem('cfg'))||{};Object.assign(B,d.B);Object.assign(O,d.O);if(d.B&&!d.B.jump&&B.fire==='Space')B.fire='KeyJ';pos=d.pos||{}}catch(e){}
@@ -308,10 +315,11 @@ $('zoom').innerHTML=ico('M12 4a8 8 0 100 16 8 8 0 100-16zM12 1v8M12 15v8M1 12h8M
 const q=new THREE.Quaternion(),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),eu=new THREE.Euler();
 function tilt(e){if(e.beta===null)return;got=true;const k=Math.PI/180;q.setFromEuler(eu.set(e.beta*k,e.alpha*k,-e.gamma*k,'YXZ')).multiply(q1);const v=new V(0,0,-1).applyQuaternion(q),n=[Math.atan2(-v.x,-v.z),Math.asin(Math.max(-1,Math.min(1,v.y)))];if(prev&&on&&O.gyro){const dy=Math.atan2(Math.sin(n[0]-prev[0]),Math.cos(n[0]-prev[0]));if(Math.abs(dy)<.5)look(-dy*O.gs,-(n[1]-prev[1])*O.gs)}prev=n}
 function gyroStart(){const go=()=>{addEventListener('deviceorientation',tilt);setTimeout(()=>{if(!got&&O.gyro)$('gmsg').textContent='这里收不到陀螺仪数据，可能被当前应用或浏览器限制了。'},1500)};const D=window.DeviceOrientationEvent;if(!D){$('gmsg').textContent='此设备不支持陀螺仪。';return}if(D.requestPermission)D.requestPermission().then(r=>r==='granted'?go():$('gmsg').textContent='没有获得动作传感器权限。').catch(()=>$('gmsg').textContent='无法申请陀螺仪权限。');else go()}
-function opts(){$('sens').value=O.sens;$('gsens').value=O.gs;$('aa').textContent='辅助瞄准：'+(O.aa?'开':'关');$('gyro').textContent='陀螺仪：'+(O.gyro?'开':'关')}
+function opts(){$('zs').value=O.zs||1;$('sens').value=O.sens;$('gsens').value=O.gs;$('aa').textContent='辅助瞄准：'+(O.aa?'开':'关');$('gyro').textContent='陀螺仪：'+(O.gyro?'开':'关')}
 $('aa').onclick=()=>{O.aa=!O.aa;opts();save()};
 $('sens').oninput=e=>{O.sens=+e.target.value;save()};$('gsens').oninput=e=>{O.gs=+e.target.value;save()};
 $('gyro').onclick=()=>{O.gyro=!O.gyro;$('gmsg').textContent='';if(O.gyro)gyroStart();opts();save()};
+$('zs').oninput=e=>{O.zs=+e.target.value;save()};
 $('size').oninput=e=>{if(picked){O.size[picked]=+e.target.value;place()}};
 function place(){MOVE.forEach(id=>{const s=$(id).style,p=pos[id];s.transform=`scale(${O.size[id]||1})`;if(p){s.left=p[0]*100+'%';s.top=p[1]*100+'%';s.right=s.bottom='auto'}else s.left=s.top=s.right=s.bottom=''})}
 function list(){$('binds').replaceChildren(...Object.keys(DEF).map(a=>{const x=document.createElement('button');x.textContent=NAMES[a]+'：'+(waiting===a?'请按键':B[a].replace(/Key|Digit/,''));x.onclick=()=>{x.blur();waiting=a;list()};return x}))}
@@ -340,15 +348,16 @@ else if(m.t==='end'&&!host&&phase!=='over'){if(!m.w)badge();end(!m.w,m.w?'你被
 else if(m.t==='round'&&!host)nextRound()}
 let peer=null;
 function quit(msg){const c=net;net=null;if(c)c.close();if(peer)peer.destroy();peer=null;if(msg){on=firing=false;$('msg').textContent=msg;$('menu').hidden=false;$('shop').hidden=$('shopbtn').hidden=true;$('lobby').hidden=true}}
-function wire(c,isHost){c.on('open',()=>{net=c;host=isHost;$('lobby').hidden=true;menu.hidden=true;resetEco();won=lost=0;atk=true;on=true;prev=null;if(O.gyro)gyroStart();newRound()});c.on('data',onNet);c.on('close',()=>{if(net)quit('对手已断开连接')});c.on('error',()=>quit('连接出错，请重新开房间'))}
+function wire(c,isHost){c.on('open',()=>{net=c;host=isHost;$('lobby').hidden=true;menu.hidden=true;duel=false;setMap(true);resetEco();won=lost=0;atk=true;on=true;prev=null;if(O.gyro)gyroStart();newRound()});c.on('data',onNet);c.on('close',()=>{if(net)quit('对手已断开连接')});c.on('error',()=>quit('连接出错，请重新开房间'))}
 function open_(id,ready){quit();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
 if(!window.Peer){$('nmsg').textContent='联机组件没加载出来，请检查网络后刷新。';return}
 $('nmsg').textContent='连接中…';peer=id?new Peer(id):new Peer();peer.on('open',ready);peer.on('error',e=>$('nmsg').textContent=e.type==='peer-unavailable'?'找不到这个房间，检查房间码。':e.type==='unavailable-id'?'房间码撞车了，再点一次创建。':'连不上联机服务器。请用你自己的网站打开，或换个网络。')}
 $('online').onclick=()=>$('lobby').hidden=false;$('lx').onclick=()=>{quit();$('lobby').hidden=true;$('nmsg').textContent=''};
 $('mk').onclick=()=>{const code=String(Math.floor(100000+Math.random()*900000));open_('battle2-room-'+code,()=>{$('nmsg').textContent='房间码：'+code+'，发给朋友，保持此页面打开。';peer.on('connection',c=>{if(!net)wire(c,true);else c.on('open',()=>c.close())})})};
 $('jn').onclick=()=>{const code=$('code').value.trim();if(!/^\d{6}$/.test(code)){$('nmsg').textContent='请输入6位数字房间码。';return}open_(null,()=>wire(peer.connect('battle2-room-'+code,{reliable:true}),false))};
+$('duel').onclick=()=>{wantDuel=true;$('go').onclick()};
 $('go').onclick=()=>{$('go').blur();try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
-quit();resetEco();won=lost=0;atk=true;menu.hidden=true;on=true;prev=null;if(O.gyro)gyroStart();newRound()};
+quit();duel=wantDuel;wantDuel=false;setMap(duel);resetEco();won=lost=0;atk=true;menu.hidden=true;on=true;prev=null;if(O.gyro)gyroStart();newRound()};
 function size(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h);cam.aspect=gcam.aspect=w/h;cam.updateProjectionMatrix();gcam.updateProjectionMatrix()}
 onresize=size;size();cam.position.set(6,1.7,58);
 let step=0;
@@ -365,14 +374,14 @@ let f=k(B.f)-k(B.b)-pad.y,s=k(B.r)-k(B.l)+pad.x;
 if(phase==='buy')f=s=0;
 const l=Math.max(1,Math.hypot(f,s)),v=(crouch?3.5:7)*(cur===9?.62:1)*dt/l,a=cam.rotation.y;
 if(phase!=='buy')move(cam.position,(-Math.sin(a)*f+Math.cos(a)*s)*v,(-Math.cos(a)*f-Math.sin(a)*s)*v,jy);
-settle=f||s?.14:Math.max(0,settle-dt);moving=settle>0;bloom=Math.max(0,bloom-dt*.2);$('aim').style.setProperty('--g',4+spread()*wrap.clientHeight/4+'px');
+moving=Math.hypot(mf,ms)>.5;bloom=Math.max(0,bloom-dt*.5);$('aim').style.setProperty('--g',4+spread()*wrap.clientHeight/4+'px');
 if((f||s)&&(step-=dt)<0){step=.38;beep(90,50,.07,'triangle',.12)}
 eye+=((crouch?1.05:1.7)-eye)*Math.min(1,dt*12);{const gy=floorAt(cam.position.x,cam.position.z,.4);vy-=15*dt;jy+=vy*dt;air=jy>gy+.05;if(jy<=gy){jy=gy;vy=0;air=false}}{const sp=phase==='buy'||air?0:Math.min(1,Math.hypot(mf,ms));bobA+=(sp-bobA)*Math.min(1,dt*10);bobT+=dt*9.5*sp}cam.position.y=eye+jy+Math.sin(bobT*2)*.05*bobA;
 if(firing||keys[B.fire])fire();else latch=false;
 timer-=dt;const live=phase==='live',site=plantSite();
 if(phase==='buy'&&timer<=0){phase='live';timer=120;say(atk?'进攻：去 A 或 B 安装 C4':'防守：阻止敌人下包');beep(600,1200,.3,'triangle',.2)}
 if(phase==='over'&&timer<=0&&(!net||host)){send({t:'round'});nextRound()}
-const can=!net&&live&&(atk?!bomb&&!!site:!!bomb&&cam.position.distanceTo(bomb)<3.5),need=atk?3:7,verb=atk?'安装':'拆除';
+const can=!net&&!duel&&live&&(atk?!bomb&&!!site:!!bomb&&cam.position.distanceTo(bomb)<3.5),need=atk?3:7,verb=atk?'安装':'拆除';
 $('plant').hidden=!can;planting=can&&!air&&!moving&&holding;if(!planting)holding=false;$('plant').textContent=(holding?'取消':verb)+(holding?verb:' C4');
 if(planting){plantT+=dt;say(verb+'中 '+Math.round(plantT/need*100)+'%');if(plantT>=need){planting=false;holding=false;plantT=0;if(atk){bomb=cam.position.clone();c4.position.set(bomb.x,jy+.13,bomb.z);money+=300;timer=40;say('C4 已安装在 '+site+' 点 +$300');bots.forEach(b=>{b.goal=[bomb.x/C|0,bomb.z/C|0];b.D=route(...b.goal);b.wait=5+Math.random()*7;b.push=0})}else end(true,'C4 已拆除')}}else if(plantT){plantT=0;say('')}
 let near=false,planter=null;
@@ -380,15 +389,19 @@ for(const b of bots){
 const p=b.g.position,d=Math.hypot(cam.position.x-p.x,cam.position.z-p.z),eye2=new V(p.x,p.y+(b.low?1.2:1.7),p.z),see=sees(eye2,cam.position);b.seen=see&&d<40;
 if(phase!=='live')continue;
 if(b.net){const k=Math.min(1,dt*14),m=p.distanceTo(b.to)>.08;p.lerp(b.to,k);b.g.scale.y=b.low?.72:1;b.legs.forEach((g,i)=>g.rotation.x=m?Math.sin(t/90+i*3.14)*.8:0);continue}
+if(duel&&(b.think-=dt)<0){b.think=2;b.D=route(cam.position.x/C|0,cam.position.z/C|0)}
 let moved=false;
 if(see&&d<34){b.g.rotation.y=Math.atan2(cam.position.x-p.x,cam.position.z-p.z);if(!b.engaged){b.engaged=true;b.low=(b.gun===0||b.gun===3)&&Math.random()<.35}}
 else{b.engaged=b.low=false;if(b.push&&(b.push-=dt)<=0){b.push=0;b.goal=b.front;b.D=route(...b.goal)}
 if((b.wait-=dt)<0){const cx=p.x/C|0,cz=p.z/C|0;let best=[cx,cz];for(const[x,z]of[[cx+1,cz],[cx-1,cz],[cx,cz+1],[cx,cz-1]])if(b.D[z]&&b.D[z][x]<b.D[best[1]][best[0]])best=[x,z];
-const dx=best[0]*C+2-p.x,dz=best[1]*C+2-p.z,l=Math.hypot(dx,dz);if(l>.2){const sp=Math.min(l,3.3*dt);move(p,dx/l*sp,dz/l*sp,p.y);b.g.rotation.y=Math.atan2(dx,dz);moved=true}}}
+const clear=(tx,tz)=>{const n=Math.ceil(Math.hypot(tx-p.x,tz-p.z));for(let i=1;i<=n;i++)if(floorAt(p.x+(tx-p.x)*i/n,p.z+(tz-p.z)*i/n,.6)-p.y>.65)return false;return true};
+let aim=best;for(let s=0;s<5;s++){const[ax,az]=aim,nx=[[ax+1,az],[ax-1,az],[ax,az+1],[ax,az-1]].filter(([x,z])=>b.D[z]&&b.D[z][x]<b.D[az][ax]).find(([x,z])=>clear(x*C+2,z*C+2));if(!nx)break;aim=nx}
+if(atk&&!bomb&&!duel&&b.D[cz][cx]===0){const x=cx+(Math.random()*7|0)-3,z=cz+(Math.random()*7|0)-3;if(MAP[z]&&MAP[z][x]==='.'){b.goal=[x,z];b.D=route(x,z);b.wait=1+Math.random()*3}}
+const dx=aim[0]*C+2-p.x,dz=aim[1]*C+2-p.z,l=Math.hypot(dx,dz);if(l>.2){const sp=Math.min(l,5*dt);move(p,dx/l*sp,dz/l*sp,p.y);b.g.rotation.y=Math.atan2(dx,dz);moved=true}}}
 b.legs.forEach((g,i)=>g.rotation.x=moved?Math.sin(t/90+i*3.14)*.8:0);b.g.scale.y=b.low?.72:1;p.y=ht(p.x,p.z);
 if(bomb){if(atk&&!see&&Math.hypot(bomb.x-p.x,bomb.z-p.z)<3)near=true}else if(!atk&&!see){const s=SITES[target];if(Math.hypot(s[0]-p.x,s[1]-p.z)<5)planter=p}
 if(see&&d<34){if((b.shot-=dt)<0){b.shot=[.75,1.1,0,.65,3][b.gun]*(1+Math.random()*.6)*(b.low?.55:1);b.gun===4?beep(320,60,.14,'triangle',.15):beep(250,90,.15,'square',.05);line(eye2,cam.position.clone().add(new V(0,-.4,0)));
-if(hp>0&&Math.random()<Math.max(.04,.22-d*.005)*(crouch?.7:1)){const r=Math.random(),n=r<.08?0:r<.7?1:2;let dmg=(b.gun===4?[195,80,67]:b.gun===0?[100,25,12.5]:[78,20,10])[n];dmg=Math.round(dmg*.6);const soak=n===0?0:Math.min(armor,dmg);armor-=soak;dmg-=soak;hp=Math.max(0,hp-dmg);flash=1;beep(120,60,.2,'sawtooth',.2);if(!hp)eco[b.i].money+=200}}}else b.shot=Math.max(b.shot,.7+Math.random()*.5)}
+if(hp>0&&Math.random()<Math.max(.05,.26-d*.005)*(crouch?.7:1)){const r=Math.random(),n=r<.08?0:r<.7?1:2;let dmg=(b.gun===4?[195,80,67]:b.gun===0?[100,25,12.5]:[78,20,10])[n];dmg=Math.round(dmg*.6);const soak=n===0?0:Math.min(armor,dmg);armor-=soak;dmg-=soak;hp=Math.max(0,hp-dmg);flash=1;beep(120,60,.2,'sawtooth',.2);if(!hp)eco[b.i].money+=200}}}else b.shot=Math.max(b.shot,.7+Math.random()*.5)}
 if(phase==='live'){
 if(planter){botT+=dt;say('敌人正在下包');if(botT>=3){bomb=planter.clone();c4.position.set(bomb.x,bomb.y+.13,bomb.z);timer=40;say('C4 已安装在 '+target+' 点，快去拆除')}}else botT=0;
 if(near){defuse+=dt;say('敌人正在拆包 '+Math.round(defuse/8*100)+'%')}else defuse=0;
@@ -398,7 +411,7 @@ else if(!hp)end(false,'你被击败');
 else if(atk){if(!bots.length)end(true,'敌人全灭');else if(defuse>=8)end(false,'C4 被拆除');else if(timer<=0){if(bomb){boom();end(true,'C4 爆炸')}else end(false,'时间到')}}
 else{if(bomb){if(timer<=0){boom();end(false,'C4 爆炸')}}else if(!bots.length)end(true,'敌人全灭');else if(timer<=0)end(true,'守住了')}}
 if(O.aa&&phase==='live'&&cur!==2&&(firing||drag||moving)){let best=null,bd=.11;for(const b of bots){if(!b.seen)continue;const p=b.g.position,dx=p.x-cam.position.x,dz=p.z-cam.position.z,a=Math.atan2(-dx,-dz)-cam.rotation.y,yaw=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(yaw)<bd){bd=Math.abs(yaw);best={b,yaw,d:Math.hypot(dx,dz)}}}
-if(best){const k2=Math.min(1,dt*6),s2=best.b.g.scale.y,y0=best.b.g.position.y-cam.position.y,lo=Math.atan2(y0+.9*s2,best.d),hi=Math.atan2(y0+2.1*s2,best.d),cx=cam.rotation.x;cam.rotation.y+=best.yaw*k2;if(cx<lo&&lo-cx<.12)cam.rotation.x+=(lo-cx)*k2;else if(cx>hi&&cx-hi<.12)cam.rotation.x+=(hi-cx)*k2}}
+if(best){const k2=Math.min(1,dt*6),s2=best.b.g.scale.y,y0=best.b.g.position.y-cam.position.y,lo=Math.atan2(y0+.9*s2,best.d),hi=Math.atan2(y0+1.5*s2,best.d),cx=cam.rotation.x;cam.rotation.y+=best.yaw*k2;if(cx<lo&&lo-cx<.12)cam.rotation.x+=(lo-cx)*k2;else if(cx>hi&&cx-hi<.12)cam.rotation.x+=(hi-cx)*k2}}
 if(net&&(netT-=dt)<0){netT=.05;send({t:'p',x:cam.position.x,y:jy,z:cam.position.z,r:cam.rotation.y,c:crouch,hp})}
 if((uiT-=dt)<0){uiT=.1;hud();radar()}}
 frames++;if((fpsT+=dt)>=.5){$('fps').textContent=Math.round(frames/((t-fpsAt)/1000||1))+' FPS';frames=0;fpsT=0;fpsAt=t}
